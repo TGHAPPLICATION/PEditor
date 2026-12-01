@@ -172,6 +172,7 @@ fixture 欄引用 `tests/fixtures/manifest.csv` 的 fixture_id；hash 見 manife
 | P14-03 | ADR-0035 §5 | 文字擷取「辨識圖片文字」：只在沒有文字的頁出現、手動、結果加註、失敗顯示原因 | `tests/gui/test_text_extract.py::test_ocr_*` | — | PASS（本機 Linux offscreen）；Windows 實機待驗 |
 | P14-04 | ADR-0035 §6 | 合成掃描頁字元正確率量測（CI 摘要）；T05 ≥80% | `tests/integration/test_ocr_page.py::test_recognizes_scanned_traditional_chinese`、`scripts/ocr_benchmark.py` | T01～T05、F02 | CI 待驗 |
 | P14-05 | ADR-0035 §6 | 打包：PyWinRT／PyObjC 帶入；發布自我檢查 `ocr-probe` | CI release | T01 | CI 待驗 |
+| P14-06 | 實機回報（2026-12-01） | Windows 深色模式下選單與工具列文字消失（白字白底）→ 固定淺色主題：色彩配置設為淺色、明確的淺色調色盤、QSS 指定前景色 | `tests/gui/test_dark_mode.py`（移除修正時失敗） | — | PASS（本機 Linux offscreen，模擬深色調色盤）；Windows 實機待驗 |
 | G8-05 | P8 | 標明 macOS 最低支援版本 | ADR-0025 §3（15.0、Apple Silicon） | — | 完成 |
 
 ## 共通（§8）

@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 
 from PySide6.QtCore import QByteArray, QSize, Qt
-from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
@@ -45,12 +45,13 @@ FONT_FAMILIES = {"win32": "Microsoft JhengHei UI", "darwin": "PingFang TC"}
 def stylesheet(t: dict[str, str] = TOKENS) -> str:
     return f"""
 QMainWindow, QDialog {{ background: {t["ground"]}; color: {t["text"]}; }}
-QWidget {{ font-size: 14px; }}
+QWidget {{ font-size: 14px; color: {t["text"]}; }}
 QMenuBar {{ background: {t["surface"]}; border-bottom: 1px solid {t["line"]}; }}
-QMenuBar::item {{ padding: 6px 10px; border-radius: 6px; }}
+QMenuBar::item {{ padding: 6px 10px; border-radius: 6px; color: {t["text"]}; }}
 QMenuBar::item:selected {{ background: {t["accent_soft"]}; color: {t["accent"]}; }}
 QMenu {{ background: {t["surface"]}; border: 1px solid {t["line"]}; padding: 4px; }}
-QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 6px; }}
+QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 6px; color: {t["text"]}; }}
+QMenu::item:disabled {{ color: {t["disabled"]}; }}
 QMenu::item:selected {{ background: {t["accent_soft"]}; color: {t["accent"]}; }}
 QToolBar {{ background: {t["surface"]}; border: 0; border-bottom: 1px solid {t["line"]};
            padding: 6px 8px; spacing: 4px; }}
@@ -112,7 +113,32 @@ QProgressBar::chunk {{ background: {t["accent"]}; }}
 """
 
 
+def light_palette(t: dict[str, str] = TOKENS) -> QPalette:
+    """固定淺色調色盤。
+
+    實機 2026-12-01：Windows 深色模式下 Qt 改用白字，配上 QSS 的白底就看不到字。"""
+    palette = QPalette()
+    colors = {
+        QPalette.ColorRole.Window: t["ground"], QPalette.ColorRole.Base: t["surface"],
+        QPalette.ColorRole.AlternateBase: t["ground"], QPalette.ColorRole.Button: t["surface"],
+        QPalette.ColorRole.ToolTipBase: t["surface"], QPalette.ColorRole.WindowText: t["text"],
+        QPalette.ColorRole.Text: t["text"], QPalette.ColorRole.ButtonText: t["text"],
+        QPalette.ColorRole.ToolTipText: t["text"], QPalette.ColorRole.PlaceholderText: t["muted"],
+        QPalette.ColorRole.Highlight: t["accent"], QPalette.ColorRole.HighlightedText: t["surface"],
+        QPalette.ColorRole.Link: t["accent"], QPalette.ColorRole.BrightText: t["surface"],
+    }  # fmt: skip
+    for role, value in colors.items():
+        palette.setColor(role, QColor(value))
+    for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text,
+                 QPalette.ColorRole.ButtonText):  # fmt: skip
+        palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(t["disabled"]))
+    return palette
+
+
 def apply(app: QApplication) -> None:
+    # 不跟隨系統深色模式：介面以淺色設計（品牌色、WCAG 對比都以淺底計算）
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    app.setPalette(light_palette())
     family = FONT_FAMILIES.get(sys.platform)
     if family:
         font = QFont(family)
