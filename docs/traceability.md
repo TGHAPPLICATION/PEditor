@@ -164,15 +164,15 @@ fixture 欄引用 `tests/fixtures/manifest.csv` 的 fixture_id；hash 見 manife
 | P12-02 | ADR-0033 §2 | worker `extract_text`：目前工作文件（含未另存修改）、去行尾空白、掃描頁空字串、超限頁不擷取、字數上限、頁碼驗證（含拒絕 bool，`::test_bool_page_index_rejected_on_multi_page`） | `tests/integration/test_extract_text.py` | F04、T05、I02 | PASS（本機 Linux）；Windows 實機 P12b PASS（2026-11-24） |
 | P12-03 | ADR-0033 §3～§4 | 文字擷取對話框：預設目前頁（下方說明可自行輸入）、頁碼範圍、第 N 頁標題與「移除頁碼」、無文字提示、搜尋、複製全部、另存 .txt（UTF-8 BOM、補副檔名但不覆寫既有檔、暫存後換上、訊息只含檔名）；失敗清空舊結果、合計字數上限 | `tests/gui/test_text_extract.py` | F04 | PASS（本機 Linux offscreen）；Windows 實機 P12b～P12d PASS（2026-11-24） |
 | P12-04 | 實機回報（2026-11-24） | 全部視窗與對話框（主視窗、尋找、復原草稿、頁面管理各分頁、文字擷取、編輯框、訊息框）不超出螢幕可用範圍，按鈕完整、文字不被裁切；以 1366×768@125%、1920×1080@150% 模擬；主視窗只在第一次顯示時移回（ADR-0033 §5） | `tests/gui/test_screen_fit.py`（移除修正時 6 項失敗） | F02 | PASS（本機 Linux offscreen）；Windows 實機 P12e PASS（2026-11-24；實機解析度與縮放未記錄） |
-| P13-01 | ADR-0034 §1～§2 | 全部改名 LUMICAT（套件、命令列、環境變數、執行檔、標題、關於、安裝程式、右鍵選單、機碼、CI 產物）；歷史紀錄與 fixture 不改 | 全部測試隨改名更新、`tests/gui/test_brand.py::test_window_title_and_app_name`、`::test_installer_branding` | — | PASS（本機 Linux）；Windows 實機待驗 |
+| P13-01 | ADR-0034 §1～§2 | 全部改名 LUMICAT（套件、命令列、環境變數、執行檔、標題、關於、安裝程式、右鍵選單、機碼、CI 產物）；歷史紀錄與 fixture 不改 | 全部測試隨改名更新、`tests/gui/test_brand.py::test_window_title_and_app_name`、`::test_installer_branding` | — | PASS（本機 Linux）；Windows 實機 P13a PASS（2026-12-01，工程師本機） |
 | P13-02 | ADR-0034 §3 | 舊資料夾 PEditor 改名沿用（失敗時用舊的）；舊暫存檔名仍清除 | `tests/gui/test_brand.py::test_old_data_folder_is_renamed`、`::test_old_data_folder_kept_when_rename_fails`、`::test_old_temp_name_still_cleaned` | — | PASS（本機 Linux）；Windows 實機待驗 |
-| P13-03 | ADR-0034 §4～§6 | 圖示（視窗、執行檔、安裝程式）與品牌配色（對比度照檢查） | `tests/gui/test_brand.py::test_app_icon_has_all_sizes`、`::test_brand_colors`、`tests/gui/test_theme.py` | — | PASS（本機 Linux offscreen）；Windows 實機待驗 |
-| P14-01 | ADR-0035 §1～§2、§4 | 作業系統內建 OCR、新增相依（依平台）、錯誤碼、授權清單、威脅模型 T18 | `tests/unit/test_protocol_codes.py`；文件審查 | — | PASS（本機 Linux）；CI 待驗 |
-| P14-02 | ADR-0035 §3 | worker `ocr_page`：灰階點陣、長邊上限、超限頁、頁碼驗證、中文合併、排序；其他平台 OCR_UNAVAILABLE | `tests/unit/test_ocr_helpers.py`、`tests/integration/test_ocr_page.py` | F04、T05 | PASS（本機 Linux：參數與不支援路徑）；Windows／macOS 由 CI 實際辨識 |
-| P14-03 | ADR-0035 §5 | 文字擷取「辨識圖片文字」：只在沒有文字的頁出現、手動、結果加註、失敗顯示原因 | `tests/gui/test_text_extract.py::test_ocr_*` | — | PASS（本機 Linux offscreen）；Windows 實機待驗 |
-| P14-04 | ADR-0035 §6 | 合成掃描頁字元正確率量測（CI 摘要）；T05 ≥80% | `tests/integration/test_ocr_page.py::test_recognizes_scanned_traditional_chinese`、`scripts/ocr_benchmark.py` | T01～T05、F02 | CI 待驗 |
-| P14-05 | ADR-0035 §6 | 打包：PyWinRT／PyObjC 帶入；發布自我檢查 `ocr-probe` | CI release | T01 | CI 待驗 |
-| P14-06 | 實機回報（2026-12-01） | Windows 深色模式下選單與工具列文字消失（白字白底）→ 固定淺色主題：色彩配置設為淺色、明確的淺色調色盤、QSS 指定前景色 | `tests/gui/test_dark_mode.py`（移除修正時失敗） | — | PASS（本機 Linux offscreen，模擬深色調色盤）；Windows 實機待驗 |
+| P13-03 | ADR-0034 §4～§6 | 圖示（視窗、執行檔、安裝程式）與品牌配色（對比度照檢查） | `tests/gui/test_brand.py::test_app_icon_has_all_sizes`、`::test_brand_colors`、`tests/gui/test_theme.py` | — | PASS（本機 Linux offscreen）；Windows 實機 P13a、P13b PASS（2026-12-01，工程師本機） |
+| P14-01 | ADR-0035 §1～§2、§4 | 作業系統內建 OCR、新增相依（依平台）、錯誤碼、授權清單、威脅模型 T18 | `tests/unit/test_protocol_codes.py`；文件審查 | — | PASS（本機 Linux）；CI PASS（run 46615272058） |
+| P14-02 | ADR-0035 §3 | worker `ocr_page`：灰階點陣、長邊上限、超限頁、頁碼驗證、中文合併、排序；其他平台 OCR_UNAVAILABLE | `tests/unit/test_ocr_helpers.py`、`tests/integration/test_ocr_page.py` | F04、T05 | PASS（本機 Linux：參數與不支援路徑）；Windows／macOS 由 CI 實際辨識（PASS） |
+| P14-03 | ADR-0035 §5 | 文字擷取「辨識圖片文字」：只在沒有文字的頁出現、手動、結果加註、失敗顯示原因 | `tests/gui/test_text_extract.py::test_ocr_*` | — | PASS（本機 Linux offscreen）；Windows 實機 P14a、P14c PASS（2026-12-01，工程師本機） |
+| P14-04 | ADR-0035 §6 | 合成掃描頁字元正確率量測（CI 摘要）；T05 ≥80% | `tests/integration/test_ocr_page.py::test_recognizes_scanned_traditional_chinese`、`scripts/ocr_benchmark.py` | T01～T05、F02 | CI PASS（run 46615272058） |
+| P14-05 | ADR-0035 §6 | 打包：PyWinRT／PyObjC 帶入；發布自我檢查 `ocr-probe` | CI release | T01 | CI PASS（run 46615272058） |
+| P14-06 | 實機回報（2026-12-01） | Windows 深色模式下選單與工具列文字消失（白字白底）→ 固定淺色主題：色彩配置設為淺色、明確的淺色調色盤、QSS 指定前景色 | `tests/gui/test_dark_mode.py`（移除修正時失敗） | — | PASS（本機 Linux offscreen，模擬深色調色盤）；Windows 實機 P14d PASS（2026-12-01，工程師本機） |
 | G8-05 | P8 | 標明 macOS 最低支援版本 | ADR-0025 §3（15.0、Apple Silicon） | — | 完成 |
 
 ## 共通（§8）
