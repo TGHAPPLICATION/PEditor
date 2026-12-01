@@ -243,3 +243,20 @@ def test_ocr_empty_result_noted(qtbot):
     dialog.run()
     dialog.run_ocr()
     assert dialog.text.toPlainText() == "—— 第 2 頁 ——\n（OCR 辨識不到文字）"
+
+
+def test_controls_disabled_while_ocr_runs(qtbot):
+    """獨立核對（P14）：辨識中停用「擷取」與「辨識圖片文字」，避免結果被換掉或重複辨識。"""
+    seen = []
+
+    def ocr(index):
+        seen.append((dialog.extract_button.isEnabled(), dialog.ocr_button.isEnabled(),
+                     dialog.range.isEnabled()))  # fmt: skip
+        return {"text": f"第{index}頁", "lines": 1}
+
+    dialog = make_ocr_dialog(qtbot, ocr)
+    dialog.range.setText("1-4")
+    dialog.run()
+    dialog.run_ocr()
+    assert seen == [(False, False, False)]
+    assert dialog.extract_button.isEnabled() and dialog.range.isEnabled()

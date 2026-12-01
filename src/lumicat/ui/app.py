@@ -1308,11 +1308,12 @@ def prepare_storage():
     from lumicat.core.drafts import DraftStore, default_dir
     from lumicat.export import transaction
 
+    folder = default_dir()  # 只決定一次：草稿與暫存紀錄在同一個資料夾（獨立核對 P13）
     try:
-        drafts = DraftStore()  # 同時建立本機資料目錄
+        drafts = DraftStore(folder)  # 同時建立本機資料目錄
     except Exception:  # noqa: BLE001 — 草稿區不可用時照常編輯，只是不保存草稿
         drafts = None
-    transaction.registry = str(default_dir().parent / "pending-temps.json")
+    transaction.registry = str(folder.parent / "pending-temps.json")
     transaction.cleanup_recorded()
     return drafts
 

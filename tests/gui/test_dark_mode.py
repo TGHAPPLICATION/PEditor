@@ -51,3 +51,12 @@ def test_menu_text_visible_when_system_is_dark(qtbot):
     finally:
         app.setPalette(original)
         theme.apply(app)
+
+
+def test_disabled_text_is_grey():
+    """獨立核對（P14）：QSS 的 QWidget 前景色不得蓋過停用狀態的灰色。"""
+    sheet = theme.stylesheet()
+    assert f"QWidget:disabled {{ color: {theme.TOKENS['disabled']}; }}" in sheet
+    palette = theme.light_palette()
+    grey = palette.color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+    assert grey.name().upper() == theme.TOKENS["disabled"]

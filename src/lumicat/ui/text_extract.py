@@ -157,22 +157,30 @@ class TextExtractDialog(FittedDialog):
         """依序辨識沒有文字的頁；任一頁失敗即停止並顯示原因（已辨識的頁保留）。"""
         if self._ocr is None:
             return
-        done = 0
-        for n in self._pending_ocr():
-            index, _result = self.results[n]
-            self.info.setText(f"辨識第 {index + 1} 頁中…")
-            QGuiApplication.processEvents()
-            try:
-                found = self._ocr(index)
-            except ValueError as exc:
-                self._show()
-                self.info.setText(str(exc))
-                self._refresh()
-                return
-            self.results[n] = (index, {"text": found["text"], "limited": False, "ocr": True})
-            done += 1
-        self._show()
-        self.info.setText(f"已用 OCR 辨識 {done} 頁；辨識結果可能有錯字，請核對")
+        done, results = 0, self.results
+        # 辨識中停用擷取與辨識：processEvents 期間按下會換掉 results（獨立核對 P14）
+        controls = (self.extract_button, self.ocr_button, self.range)
+        for widget in controls:
+            widget.setEnabled(False)
+        try:
+            for n in self._pending_ocr():
+                index, _result = results[n]
+                self.info.setText(f"辨識第 {index + 1} 頁中…")
+                QGuiApplication.processEvents()
+                try:
+                    found = self._ocr(index)
+                except ValueError as exc:
+                    self._show()
+                    self.info.setText(str(exc))
+                    return
+                results[n] = (index, {"text": found["text"], "limited": False, "ocr": True})
+                done += 1
+            self._show()
+            self.info.setText(f"已用 OCR 辨識 {done} 頁；辨識結果可能有錯字，請核對")
+        finally:
+            for widget in controls:
+                widget.setEnabled(True)
+            self._refresh()
         self._refresh()
 
     def run(self) -> None:

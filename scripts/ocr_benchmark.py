@@ -49,8 +49,13 @@ def accuracy(reference: str, found: str) -> float:
     ref, got = chars(reference), chars(found)
     if not ref:
         return 1.0 if not got else 0.0
+    # 字元正確率＝1 − 編輯距離／參考字數：漏字、錯字、多出來的雜字都扣分
+    # （獨立核對 P14 指出只算召回率太樂觀）
     matcher = difflib.SequenceMatcher(None, ref, got, autojunk=False)
-    return sum(block.size for block in matcher.get_matching_blocks()) / len(ref)
+    edits = sum(
+        max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in matcher.get_opcodes() if tag != "equal"
+    )
+    return max(0.0, 1 - edits / len(ref))
 
 
 def measure(

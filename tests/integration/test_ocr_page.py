@@ -58,6 +58,7 @@ def test_accuracy_metric():
     assert bench.accuracy("臺北市政府", "台北市政府") == 0.8  # 一字錯
     assert bench.accuracy("（第１條）", "(第1條)") == 1.0  # 標點、全半形不計
     assert bench.accuracy("", "") == 1.0
+    assert bench.accuracy("臺北市", "臺北市政府") == 1 - 2 / 3  # 多出來的雜字也扣分
 
 
 def test_blank_render_fixture_not_counted(tmp_path):

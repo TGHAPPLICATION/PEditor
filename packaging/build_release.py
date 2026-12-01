@@ -193,17 +193,37 @@ def self_check(exe: Path) -> dict:
         if got != mode:
             raise SystemExit(f"edit-text {fid} 模式 {got}，預期 {mode}")
         results[fid] = f"mode {mode}"
-    # 作業系統內建 OCR 元件有打包進去（ADR-0035）：能載入即可；建置機沒裝繁中辨識語言不算失敗
-    probe = subprocess.run([str(exe), "ocr-probe", str(FIXTURES / "T01.pdf")], capture_output=True,
+    # 作業系統內建 OCR（ADR-0035）：以 T05 畫成的純圖片頁執行打包後的 ocr-probe。
+    # 可辨識時須辨識出文字（T01 在 MuPDF 畫面空白，不能當樣本，獨立核對 P14）；
+    # 建置機沒裝繁中辨識語言（Windows release）只證明元件能載入，實際辨識由 test job 與實機驗證
+    scanned = OUT / "ocr-probe-T05.pdf"
+    _scanned_copy(FIXTURES / "T05.pdf", scanned)
+    probe = subprocess.run([str(exe), "ocr-probe", str(scanned)], capture_output=True,
                            text=True, env=env, timeout=300, check=False)  # fmt: skip
+    scanned.unlink(missing_ok=True)
     try:
-        status = json.loads(probe.stdout.strip().splitlines()[-1])["status"]
+        report = json.loads(probe.stdout.strip().splitlines()[-1])
+        status = report["status"]
     except (ValueError, IndexError, KeyError):
         raise SystemExit(f"ocr-probe 輸出無法解析（exit {probe.returncode}）") from None
+    if status == "ok" and report.get("chars", 0) < 20:
+        raise SystemExit(f"ocr-probe 辨識字數過少：{report.get('chars')}")
     if status not in ("ok", "OCR_LANGUAGE_MISSING"):
         raise SystemExit(f"ocr-probe 失敗：{status}")
-    results["ocr"] = status
+    results["ocr"] = f"{status} ({report.get('chars', 0)} chars)" if status == "ok" else status
     return results
+
+
+def _scanned_copy(source: Path, target: Path) -> None:
+    """第 1 頁畫成 200 dpi 灰階圖片放進新 PDF（沒有文字層，模擬掃描）。建置工具，不在產品內。"""
+    import pymupdf
+
+    with pymupdf.open(source) as src, pymupdf.open() as out:
+        page = src[0]
+        pix = page.get_pixmap(dpi=200, colorspace=pymupdf.csGRAY)
+        new = out.new_page(width=page.rect.width, height=page.rect.height)
+        new.insert_image(new.rect, stream=pix.tobytes("png"))
+        out.save(target)
 
 
 def installer(version: str) -> Path:

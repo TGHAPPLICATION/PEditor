@@ -16,6 +16,8 @@ def test_join_words_no_space_between_chinese():
     assert ocr.join_words(["COVID", "19", "疫", "苗"]) == "COVID 19疫苗"
     assert ocr.join_words(["第", "3", "條"]) == "第3條"
     assert ocr.join_words([]) == ""
+    assert ocr.join_words(["Dr.", "Smith"]) == "Dr. Smith"  # 拉丁標點後接字要留空白
+    assert ocr.join_words(["（", "一", "）"]) == "（一）"
 
 
 def test_order_lines_top_to_bottom_left_to_right():
@@ -34,3 +36,9 @@ def test_page_image_is_gray_and_bounded():
         pix = ocr.page_image(page)
         assert max(pix.width, pix.height) <= OCR_MAX_SIDE_PX * 1.01
         assert MAX_RENDER_DPI == 300
+
+
+def test_order_lines_groups_by_row_average():
+    # C 與第一個字差 0.006（舊做法會拆列），與該列平均差 0.004
+    items = [("A", 0.1, 0.100), ("B", 0.3, 0.104), ("C", 0.5, 0.106), ("下一列", 0.1, 0.2)]
+    assert ocr.order_lines(items) == ["A B C", "下一列"]

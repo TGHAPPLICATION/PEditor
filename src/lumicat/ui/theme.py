@@ -46,6 +46,7 @@ def stylesheet(t: dict[str, str] = TOKENS) -> str:
     return f"""
 QMainWindow, QDialog {{ background: {t["ground"]}; color: {t["text"]}; }}
 QWidget {{ font-size: 14px; color: {t["text"]}; }}
+QWidget:disabled {{ color: {t["disabled"]}; }}
 QMenuBar {{ background: {t["surface"]}; border-bottom: 1px solid {t["line"]}; }}
 QMenuBar::item {{ padding: 6px 10px; border-radius: 6px; color: {t["text"]}; }}
 QMenuBar::item:selected {{ background: {t["accent_soft"]}; color: {t["accent"]}; }}

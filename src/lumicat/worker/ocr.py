@@ -40,7 +40,7 @@ def recognize_page(document: analyzer.Document, page_index) -> dict:
 
 
 def page_image(page: pymupdf.Page) -> pymupdf.Pixmap:
-    """灰階、不透明；長邊不超過 OCR_MAX_SIDE_PX、解析度不超過 MAX_RENDER_DPI。"""
+    """灰階、不透明；長邊約 OCR_MAX_SIDE_PX（取整可能多 1 px）、解析度不超過 MAX_RENDER_DPI。"""
     side = max(page.rect.width, page.rect.height) or 1
     zoom = min(MAX_RENDER_DPI / 72, OCR_MAX_SIDE_PX / side)
     return page.get_pixmap(
@@ -60,14 +60,16 @@ def join_words(words: list[str]) -> str:
 
 
 def _latin(ch: str) -> bool:
-    return ch.isascii() and ch.isalnum()
+    # 拉丁字母、數字與 ASCII 標點（「Dr.」＋「Smith」之間要留空白，獨立核對 P14）
+    return ch.isascii() and not ch.isspace()
 
 
 def order_lines(items: list[tuple[str, float, float]]) -> list[str]:
     """(文字, x, 上緣 y；y 由上往下增加) → 由上而下、同一列由左而右的文字。"""
     rows: list[list[tuple[str, float, float]]] = []
     for item in sorted(items, key=lambda i: (i[2], i[1])):
-        if rows and abs(rows[-1][0][2] - item[2]) < 0.005:  # 正規化座標：同一列
+        row_top = sum(i[2] for i in rows[-1]) / len(rows[-1]) if rows else None
+        if row_top is not None and abs(row_top - item[2]) < 0.005:  # 正規化座標：同一列
             rows[-1].append(item)
         else:
             rows.append([item])

@@ -84,3 +84,16 @@ def test_old_temp_name_still_cleaned(tmp_path, monkeypatch):
     transaction.cleanup_recorded()
     assert not old_temp.exists()
     assert not transaction.TEMP_PATTERN.match(".~other-00000000000000ab.tmp.pdf")
+
+
+def test_migration_race_uses_new_folder(tmp_path, monkeypatch):
+    """獨立核對（P13）：同時開好幾個視窗，另一個行程剛把舊資料夾改好名，這個行程的改名失敗時要用新資料夾。"""
+    (tmp_path / "PEditor").mkdir()
+    real_rename = Path.rename
+
+    def raced(self, target):
+        real_rename(self, target)  # 另一個行程搶先完成
+        raise OSError("already moved")
+
+    monkeypatch.setattr(Path, "rename", raced)
+    assert drafts._migrate(tmp_path) == tmp_path / "LUMICAT"

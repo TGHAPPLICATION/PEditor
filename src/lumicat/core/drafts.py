@@ -76,7 +76,8 @@ def _migrate(base: Path) -> Path:
         try:
             old.rename(new)
         except OSError:
-            return old
+            # 同時開好幾個視窗時，可能剛被另一個行程改好名（獨立核對 P13）；改不成才繼續用舊的
+            return new if new.is_dir() else old
     return new
 
 
