@@ -10,7 +10,7 @@ def test_about_text_has_legal_notices():
     text = about_text("0b821ff")
     assert COPYRIGHT in text
     assert text.splitlines()[1] == ABOUT_DESCRIPTION  # P15-05：版本下一行說明用途
-    assert "簡易的 PDF 編輯工具" in ABOUT_DESCRIPTION
+    assert ABOUT_DESCRIPTION == "簡易的 PDF 編輯工具"
     assert "AGPL-3.0-only" in text and "不提供任何擔保" in text
     assert f"{SOURCE_URL}/tree/0b821ff" in text  # 該版本的對應原始碼
     assert "licenses" in text and "THIRD_PARTY_NOTICES.md" in text

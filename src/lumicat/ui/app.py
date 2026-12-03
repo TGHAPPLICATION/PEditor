@@ -254,7 +254,7 @@ COPYRIGHT = "Copyright (C) 2026 Mipaliw"
 SOURCE_URL = "https://github.com/TGHAPPLICATION/LUMICAT"
 
 
-ABOUT_DESCRIPTION = "簡易的 PDF 編輯工具：在電腦上直接修改 PDF 文字，文件不會上傳。"
+ABOUT_DESCRIPTION = "簡易的 PDF 編輯工具"
 
 
 def about_text(commit: str = "") -> str:
