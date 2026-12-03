@@ -26,6 +26,10 @@ AppName=LUMICAT
 AppVersion={#AppVersion}
 AppPublisher=LUMICAT project (AGPL-3.0)
 DefaultDirName={localappdata}\Programs\LUMICAT
+; Upgrade in place (P15-06): reuse the folder of the previous install, wherever it is,
+; and skip the folder page when a previous install is found, so no second copy is made
+UsePreviousAppDir=yes
+DisableDirPage=auto
 DefaultGroupName=LUMICAT
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -45,6 +49,14 @@ ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[InstallDelete]
+; Clean upgrade (P15-06): remove only folders this installer owns before copying the new
+; build, so files dropped from a newer version do not linger. Never the whole {app}: the
+; user may have chosen a folder that holds other files. User data lives in
+; {localappdata}\LUMICAT, outside {app}, and is kept.
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\licenses"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

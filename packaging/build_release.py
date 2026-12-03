@@ -163,6 +163,11 @@ def build() -> Path:
     else:
         exe = DIST / "LUMICAT" / ("LUMICAT.exe" if os.name == "nt" else "LUMICAT")
         docs_dir = DIST / "LUMICAT"
+        # 安裝程式升級前清 _internal 與 licenses（P15-06）；PyInstaller 版面改變要一起改 .iss
+        if not (docs_dir / "_internal").is_dir():
+            raise SystemExit(
+                "PyInstaller 輸出缺少 _internal：請同步修改 lumicat.iss 的 InstallDelete"
+            )
     for name in DOCS:
         shutil.copy2(ROOT / name, docs_dir / name)
     collect_licenses(docs_dir / "licenses")
