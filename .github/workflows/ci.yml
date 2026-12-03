@@ -124,10 +124,18 @@ jobs:
           path: |
             build/release/*.exe
             build/release/*.dmg
+            build/release/deploy.ps1
             build/release/SHA256SUMS.txt
             build/release/release.json
           if-no-files-found: error
           retention-days: 30
+      # AD 派送（ADR-0037）：以 deploy.ps1 在建置機（本機管理員）實際全機安裝、重跑略過、擋個人安裝、撤除。
+      # CI 證據，不是網域電腦以 GPO 派送的證據。
+      - name: AD deployment script (Windows)
+        if: runner.os == 'Windows'
+        env:
+          LUMICAT_DEPLOY_TEST: "1"
+        run: uv run --no-sync pytest -q -p no:cacheprovider tests/integration/test_ad_deploy.py
 
   # 正式版發布（ADR-0036）：推送 vX.Y.Z 標籤時，把兩平台的安裝檔與 SHA256SUMS 發布到 GitHub Releases。
   # 程式的「檢查更新」只讀取「最新正式版」；標籤必須與 pyproject 的版本一致。
@@ -161,7 +169,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p upload
-          cp dist/lumicat-Windows/*.exe upload/
+          cp dist/lumicat-Windows/*.exe dist/lumicat-Windows/deploy.ps1 upload/
           cp dist/lumicat-macOS/*.dmg upload/
           cat dist/lumicat-Windows/SHA256SUMS.txt dist/lumicat-macOS/SHA256SUMS.txt > upload/SHA256SUMS.txt
           gh release create "${GITHUB_REF_NAME}" upload/* --repo "${GITHUB_REPOSITORY}" \

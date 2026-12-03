@@ -61,7 +61,7 @@ def test_installer_script_is_ascii_and_chinese_labels_decode():
     raw = ISS.read_bytes()
     assert raw.isascii()
     text = raw.decode("ascii")
-    assert _pascal_string(text, "OpenVerbCaption") == "用 LUMICAT 開啟"
+    assert _pascal_string(text, "OpenVerbCaption") == "用 LUMICAT 編輯 PDF"  # P16-06
     caption = "設定 LUMICAT 為 PDF 預設程式（開啟 Windows 設定）"
     assert _pascal_string(text, "DefaultAppCaption") == caption
     assert "DialogFontName=Microsoft JhengHei UI" in text.split("[LangOptions]", 1)[1]
@@ -70,12 +70,15 @@ def test_installer_script_is_ascii_and_chinese_labels_decode():
 def _registry() -> list[str]:
     text = ISS.read_text(encoding="ascii")
     section = text.split("[Registry]", 1)[1].split("\n[", 1)[0]
-    return [line for line in section.splitlines() if line.startswith("Root:")]
+    # HKLM 只有全機安裝的「統一派送」標記（P16-03），其他都是 HKA（個人＝HKCU、全機＝HKLM）
+    return [line for line in section.splitlines()
+            if line.startswith("Root:") and '"Managed"' not in line]  # fmt: skip
 
 
 def test_installer_registers_per_user_verb_and_open_with():
     lines = _registry()
-    assert lines and all(line.startswith("Root: HKCU;") for line in lines)  # 免管理員權限
+    # 個人安裝寫 HKCU、免管理員權限；/ALLUSERS 全機安裝寫 HKLM（ADR-0037）
+    assert lines and all(line.startswith("Root: HKA;") for line in lines)
     verb = r"Software\Classes\SystemFileAssociations\.pdf\shell\LUMICAT"
     assert any(f'"{verb}";' in line and "{code:OpenVerbCaption}" in line for line in lines)
     commands = [line for line in lines if "command" in line]

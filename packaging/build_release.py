@@ -124,6 +124,34 @@ def collect_licenses(dest: Path) -> list[str]:
     return found
 
 
+# Windows 執行檔的檔案描述：「開啟方式」清單與工作管理員顯示的名稱（P16-06）
+FILE_DESCRIPTION = "LUMICAT PDF 編輯器"
+
+
+def version_file(version: str, target: Path) -> Path:
+    """PyInstaller --version-file（VSVersionInfo 文字，PyInstaller 以 eval 讀取）。
+    中文以 \\u 跳脫寫成 ASCII，不受檔案解碼方式影響。"""
+    numbers = tuple(int(n) for n in version.split(".")) + (0,)
+    description = FILE_DESCRIPTION.encode("ascii", "backslashreplace").decode("ascii")
+    strings = [("CompanyName", "LUMICAT project"), ("FileDescription", description),
+               ("FileVersion", version), ("InternalName", "LUMICAT"),
+               ("LegalCopyright", "Copyright (C) 2026 Mipaliw; AGPL-3.0-only"),
+               ("OriginalFilename", "LUMICAT.exe"), ("ProductName", "LUMICAT"),
+               ("ProductVersion", version)]  # fmt: skip
+    table = ",\n".join(f"        StringStruct('{k}', '{v}')" for k, v in strings)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        "VSVersionInfo(\n"
+        f"  ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3f, flags=0x0,\n"
+        "    OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),\n"
+        "  kids=[\n"
+        f"    StringFileInfo([StringTable('040404B0', [\n{table}])]),\n"
+        "    VarFileInfo([VarStruct('Translation', [0x0404, 1200])])])\n",
+        encoding="ascii",
+    )
+    return target
+
+
 def build() -> Path:
     """PyInstaller onedir；回傳打包後執行檔路徑。"""
     font = FONTS / FONT
@@ -149,6 +177,8 @@ def build() -> Path:
         # 執行檔／.app 圖示（ADR-0034）
         # 作業系統內建 OCR（ADR-0035）：PyWinRT／PyObjC 的子模組由 worker 動態載入，需明確帶入
         *(["--collect-submodules", "winrt"] if sys.platform == "win32" else []),
+        *(["--version-file", str(version_file(_version(), OUT / "version_info.txt"))]
+          if sys.platform == "win32" else []),
         *(["--hidden-import", "Vision"] if sys.platform == "darwin" else []),
         "--icon", str(ROOT / "packaging" / "icons" / ("lumicat.icns" if sys.platform == "darwin"
                                                        else "lumicat.ico")),
@@ -265,6 +295,8 @@ def main(argv: list[str]) -> int:
     exe = build()
     results = self_check(exe)
     package = None if "--no-installer" in argv else installer(version)
+    if package is not None and sys.platform == "win32":  # AD 派送腳本與安裝檔一起發布（ADR-0037）
+        shutil.copy2(ROOT / "packaging" / "windows" / "deploy.ps1", OUT / "deploy.ps1")
     sums = checksums(package)
     base = DIST / ("LUMICAT.app" if sys.platform == "darwin" else "LUMICAT")
     size = sum(f.stat().st_size for f in base.rglob("*") if f.is_file() and not f.is_symlink())

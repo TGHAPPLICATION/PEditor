@@ -195,3 +195,15 @@ fixture 欄引用 `tests/fixtures/manifest.csv` 的 fixture_id；hash 見 manife
 | X-09 | §7 | CANCELLED：預覽／長操作可取消 | `tests/integration/test_api_contract.py::test_cancel_returns_cancelled` | PLANNED |
 | X-10 | §7 | 錯誤包含可讀說明與是否可重試 | `tests/unit/test_errors.py::test_error_has_message_and_retryable` | PLANNED |
 | X-05 | §8.2 | 視覺門檻於 P0／P2 以基準實測後鎖定，修改須 ADR | P2 基準報告 | PLANNED（P0 NOT RUN：尚無編輯引擎可量測） |
+
+## P16：AD 派送與顯示名稱（ADR-0037）
+
+| 需求 ID | spec | 需求 | 預定 test ID | 狀態 |
+| --- | --- | --- | --- | --- |
+| P16-01 | ADR-0037 §1 | 同一安裝檔兩種模式：預設個人安裝（路徑不變）；`/ALLUSERS` 全機安裝到 Program Files、登錄寫 HKLM（HKA）；不依舊安裝自動切換模式 | `tests/unit/test_ad_deploy_config.py::test_all_users_mode_only_on_command_line`、`tests/gui/test_shell_open.py`、`tests/integration/test_ad_deploy.py`（CI Windows 實際安裝） | 本機 PASS；CI 待驗 |
+| P16-02 | ADR-0037 §2 | 已全機安裝的電腦拒絕個人安裝並提示「此電腦已由資訊人員統一安裝 LUMICAT…」 | `test_per_user_setup_refused_when_all_users_install_exists`、`tests/integration/test_ad_deploy.py` | 本機 PASS；CI 待驗 |
+| P16-03 | ADR-0037 §3 | 全機安裝寫 `HKLM\Software\LUMICAT` `Managed=1`；讀到時自動檢查更新預設關閉，使用者可自行打開；解除安裝移除 | `test_managed_marker_written_only_for_all_users_install`、`test_managed_install_defaults_update_check_off`、`tests/integration/test_ad_deploy.py` | 本機 PASS；CI 待驗 |
+| P16-04 | ADR-0037 §4 | `deploy.ps1`：取最新版、同版或較新不動、本機副本核對 SHA-256 後執行、全機靜默安裝、`-Uninstall`、紀錄與結束代碼；隨安裝檔發布 | `test_deploy_script_contract`、`tests/integration/test_ad_deploy.py` | 本機 PASS（內容檢查）；CI 待驗（實際執行） |
+| P16-05 | ADR-0037 | 派送說明：共用資料夾與權限、GPO 設定、升級與撤除、紀錄與結束代碼、已知限制 | 文件 `docs/release/ad-deploy.md` | 待工程師審閱；網域實測待驗 |
+| P16-06 | ADR-0037 §6 | 顯示名稱「LUMICAT PDF 編輯器」：捷徑、已安裝的應用程式、預設應用程式、執行檔檔案描述、視窗標題；右鍵「用 LUMICAT 編輯 PDF」；升級刪除舊名捷徑 | `test_display_name_says_pdf_editor`、`test_exe_file_description`、`tests/gui/test_brand.py`、`tests/gui/test_shell_open.py`、`tests/integration/test_ad_deploy.py` | 本機 PASS；CI 待驗 |
+

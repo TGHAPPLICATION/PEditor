@@ -24,7 +24,7 @@ def test_app_icon_has_all_sizes(qtbot):
 
 def test_window_title_and_app_name(qtbot, make_window):
     window = make_window()
-    assert window.windowTitle().startswith("LUMICAT ")
+    assert window.windowTitle().startswith("LUMICAT PDF 編輯器 ")  # P16-06：看得出是 PDF 工具
     assert "PEditor" not in window.windowTitle()
     assert app_module.about_text("abc1234").count("LUMICAT") >= 1
     assert "PEditor" not in app_module.about_text("abc1234")

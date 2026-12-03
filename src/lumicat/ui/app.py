@@ -256,6 +256,8 @@ SOURCE_URL = "https://github.com/TGHAPPLICATION/LUMICAT"
 
 ABOUT_DESCRIPTION = "簡易的 PDF 編輯工具"
 UPDATE_RETRY_MS = 2000  # 有其他對話框開著時，新版通知延後再試
+# 視窗標題、捷徑與安裝清單的顯示名稱：讓人一看就知道是 PDF 工具（P16-06；品牌名稱仍是 LUMICAT）
+DISPLAY_NAME = "LUMICAT PDF 編輯器"
 
 
 def about_text(commit: str = "") -> str:
@@ -443,7 +445,7 @@ class MainWindow(QMainWindow):
         ask_page_tool: Callable[[Source | None], Request | None] | None = None,
     ) -> None:
         super().__init__()
-        self.setWindowTitle(f"LUMICAT {__version__}{_build_suffix()}")
+        self.setWindowTitle(f"{DISPLAY_NAME} {__version__}{_build_suffix()}")
         fit_size(self, 1280, 860)  # 小螢幕或高 DPI（例如 150%）時縮小，不超出畫面
         self._placed = False
         # 檢查更新（ADR-0036）：設定檔路徑由 run() 指定；測試可替換 fetch 與對話框
@@ -618,7 +620,7 @@ class MainWindow(QMainWindow):
         self._refresh_actions()
 
     def _update_title(self) -> None:
-        base = f"LUMICAT {__version__}{_build_suffix()}"
+        base = f"{DISPLAY_NAME} {__version__}{_build_suffix()}"
         if self.document_id is None or self.service is None:
             self.setWindowTitle(base)
             return
@@ -1430,7 +1432,8 @@ def run(*, smoke: bool = False, versions: dict[str, str] | None = None,
         from lumicat.core.drafts import default_dir
 
         settings_path = default_dir().parent / "settings.json"
-        window.apply_settings(settings_path, user_settings.load(settings_path))
+        managed = user_settings.managed_install()  # AD 全機安裝：自動檢查更新預設關閉（ADR-0037）
+        window.apply_settings(settings_path, user_settings.load(settings_path, managed))
         window.show()
         QTimer.singleShot(0, lambda: startup(window, path))
         QTimer.singleShot(3000, window.check_updates_auto)  # 啟動 3 秒後在背景檢查（ADR-0036）

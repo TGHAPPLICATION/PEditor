@@ -30,6 +30,7 @@ uv run lumicat edit-text X.pdf --find 原文 --new 新文 --out D  # 替換文�
 - 不支援的文件或物件（加密、簽章、XFA、直排、旋轉文字、Type3、無可靠 ToUnicode 等）會回傳理由碼並拒絕編輯。
 - 開發階段的模式 B 字型由環境變數 `LUMICAT_MODE_B_FONT` 指定（測試預設為 `tests/fixtures/fonts/`）；
   正式安裝包於 P8 內附。
+- 安裝與升級見 `docs/release/install.md`；資訊人員以 AD 統一派送見 `docs/release/ad-deploy.md`（ADR-0037）。
 
 ## 開發
 

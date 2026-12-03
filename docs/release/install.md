@@ -35,18 +35,20 @@ LUMICAT 依 AGPL-3.0-only 散布（`LICENSE`、`NOTICE`），不提供任何擔�
 ## Windows
 
 1. 執行 `LUMICAT-<版本>-windows-x64-setup.exe`。安裝在 `%LOCALAPPDATA%\Programs\LUMICAT`，不需系統管理權限。
+   資訊人員要以 AD 統一派送（全機安裝到 Program Files）請見 [ad-deploy.md](ad-deploy.md)（ADR-0037）；
+   已統一安裝的電腦，同仁自行執行安裝檔會被告知「此電腦已由資訊人員統一安裝」，不會裝出第二套。
 2. 未簽署：SmartScreen 會顯示「Windows 已保護您的電腦」，需按「其他資訊 → 仍要執行」。
 3. 端點防護（防毒）可能把未簽署的執行檔判為可疑而隔離（2026-11-06 已發生，ADR-0025 §4）。請不要自行停用防毒；
    由資訊單位以 `SHA256SUMS.txt` 的雜湊確認後加入白名單，或等正式簽章版。
-4. 從開始功能表開啟「LUMICAT」。
+4. 從開始功能表開啟「LUMICAT PDF 編輯器」（Windows 搜尋「PDF」也找得到）。
 
-**右鍵開啟**（ADR-0031）：安裝後對 PDF 按右鍵，Windows 11 可在「開啟方式 → LUMICAT」或「顯示更多選項 → 用 LUMICAT 開啟」；Windows 10 直接顯示「用 LUMICAT 開啟」。安裝程式不會自行把 LUMICAT 設為預設 PDF 程式；要設為預設，可在安裝完成頁勾選「設定 LUMICAT 為 PDF 預設程式」，它會開啟 Windows 設定的 LUMICAT 頁面，在「.pdf」選 LUMICAT 即可（之後也可從 設定 → 應用程式 → 預設應用程式 → LUMICAT 設定）。
+**右鍵開啟**（ADR-0031）：安裝後對 PDF 按右鍵，Windows 11 可在「開啟方式 → LUMICAT PDF 編輯器」或「顯示更多選項 → 用 LUMICAT 編輯 PDF」；Windows 10 直接顯示「用 LUMICAT 編輯 PDF」。安裝程式不會自行把 LUMICAT 設為預設 PDF 程式；要設為預設，可在安裝完成頁勾選「設定 LUMICAT 為 PDF 預設程式」，它會開啟 Windows 設定的 LUMICAT 頁面，在「.pdf」選 LUMICAT 即可（之後也可從 設定 → 應用程式 → 預設應用程式 → LUMICAT 設定）。
 
 **升級到新版**（P15-06）：直接執行新版安裝檔即可，不必先解除安裝。安裝程式會裝回上次的位置（包含自訂的資料夾，不再詢問安裝位置），「已安裝的應用程式」只保留一筆；安裝前會先清掉舊版的 `_internal` 與 `licenses` 資料夾，避免舊檔殘留。草稿與設定（含「自動檢查更新」）不受影響。**升級前請先關閉 LUMICAT**：安裝程式偵測到程式還開著時會詢問是否關閉，若選擇不關閉，部分檔案可能無法更新，請關閉後重新執行安裝檔。
 
 **從 PEditor 測試版改裝**（ADR-0034）：LUMICAT 是新的安裝識別，不會覆蓋舊的 PEditor；請先在「已安裝的應用程式」解除安裝 PEditor，再安裝 LUMICAT。舊的草稿與暫存紀錄資料夾（`PEditor`）會在第一次啟動 LUMICAT 時自動改名為 `LUMICAT` 沿用。
 
-**解除安裝**：設定 → 應用程式 → 已安裝的應用程式 → LUMICAT → 解除安裝。移除程式檔與右鍵選單機碼，下列使用者資料保留。
+**解除安裝**：設定 → 應用程式 → 已安裝的應用程式 → LUMICAT PDF 編輯器 → 解除安裝。移除程式檔與右鍵選單機碼，下列使用者資料保留。
 
 ## macOS
 

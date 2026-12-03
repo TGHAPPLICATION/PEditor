@@ -18,7 +18,9 @@ def test_upgrade_reuses_previous_folder_without_asking():
 
 
 def test_upgrade_cleans_only_installer_owned_folders():
-    lines = _section(ISS.read_text(encoding="ascii"), "InstallDelete")
+    every = _section(ISS.read_text(encoding="ascii"), "InstallDelete")
+    lines = [x for x in every if not x.startswith("Type: files;")]  # 舊名捷徑（P16-06）另測
+    assert all(x.endswith('.lnk"') for x in every if x.startswith("Type: files;"))
     names = sorted(line.split('Name: "', 1)[1].split('"', 1)[0] for line in lines)
     assert names == [r"{app}\_internal", r"{app}\licenses"]
     assert all(line.startswith("Type: filesandordirs;") for line in lines)
