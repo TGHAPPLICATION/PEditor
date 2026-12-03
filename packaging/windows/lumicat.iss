@@ -54,9 +54,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 ; Clean upgrade (P15-06): remove only folders this installer owns before copying the new
 ; build, so files dropped from a newer version do not linger. Never the whole {app}: the
 ; user may have chosen a folder that holds other files. User data lives in
-; {localappdata}\LUMICAT, outside {app}, and is kept.
-Type: filesandordirs; Name: "{app}\_internal"
-Type: filesandordirs; Name: "{app}\licenses"
+; {localappdata}\LUMICAT, outside {app}, and is kept. Only when {app} already holds LUMICAT.exe,
+; so a first install into a folder that has another program's _internal leaves it alone.
+Type: filesandordirs; Name: "{app}\_internal"; Check: LumicatInApp
+Type: filesandordirs; Name: "{app}\licenses"; Check: LumicatInApp
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -96,6 +97,12 @@ Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueN
 DialogFontName=Microsoft JhengHei UI
 
 [Code]
+function LumicatInApp(): Boolean;
+begin
+  // P15-06: clean upgrade only over an existing LUMICAT install
+  Result := FileExists(ExpandConstant('{app}\LUMICAT.exe'));
+end;
+
 function DefaultAppCaption(Param: String): String;
 begin
   // Caption of the optional last-page checkbox

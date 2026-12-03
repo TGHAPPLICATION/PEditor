@@ -63,8 +63,20 @@ def test_update_module_only_contacts_fixed_github_api():
         "f'https://api.github.com/repositories/{REPO_ID}/releases/latest'"
     }
     imported = set(_imports(tree))
-    banned = ("pymupdf", "pikepdf", "lumicat.worker", "lumicat.core", "PySide6", "lumicat.ui")
+    banned = ("pymupdf", "fitz", "pikepdf", "PySide6", "shiboken6")
     assert not any(name.startswith(banned) for name in imported)
+    # 本專案只匯入版本號；不碰 worker、文件處理、匯出或介面（獨立核對 P15 低-6）
+    own = {n for n in imported if n == "lumicat" or n.startswith("lumicat.")}
+    assert own <= {"lumicat", "lumicat.__version__"}, own
+
+
+def test_only_update_ui_opens_browser():
+    """瀏覽器開網址（QDesktopServices）也是連外：只允許更新通知的「前往下載」（ADR-0036）。"""
+    users = []
+    for path in (ROOT / "src").rglob("*.py"):
+        if "QDesktopServices" in path.read_text(encoding="utf-8"):
+            users.append(path.relative_to(ROOT).as_posix())
+    assert users == ["src/lumicat/ui/update_ui.py"]
 
 
 def test_only_update_ui_uses_update_module():

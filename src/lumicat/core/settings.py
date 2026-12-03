@@ -1,6 +1,6 @@
 """使用者設定（ADR-0036）：本機資料夾的 settings.json。目前只有更新檢查相關兩項。
 
-讀取失敗或格式不符時用預設值，不影響啟動；寫入先寫暫存再換上。
+沒有檔案時用預設值；檔案在卻讀不了或毀損時，寧可不自動連網。寫入先寫暫存再換上。
 """
 
 from __future__ import annotations
@@ -20,10 +20,12 @@ class Settings:
 def load(path: Path) -> Settings:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return Settings()
     except (OSError, ValueError):
-        return Settings()
+        return Settings(auto_update_check=False)  # 檔案在但讀不了：不自動連網（獨立核對 P15 低-3）
     if not isinstance(data, dict):
-        return Settings()
+        return Settings(auto_update_check=False)
     settings = Settings()
     if isinstance(data.get("auto_update_check"), bool):
         settings.auto_update_check = data["auto_update_check"]

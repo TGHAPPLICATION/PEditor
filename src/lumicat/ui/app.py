@@ -255,6 +255,7 @@ SOURCE_URL = "https://github.com/TGHAPPLICATION/LUMICAT"
 
 
 ABOUT_DESCRIPTION = "簡易的 PDF 編輯工具"
+UPDATE_RETRY_MS = 2000  # 有其他對話框開著時，新版通知延後再試
 
 
 def about_text(commit: str = "") -> str:
@@ -1253,8 +1254,12 @@ class MainWindow(QMainWindow):
 
     def toggle_auto_update(self, checked: bool) -> None:
         self.settings.auto_update_check = bool(checked)
-        if self.settings_path is not None:
-            user_settings.save(self.settings_path, self.settings)
+        if self.settings_path is not None and not user_settings.save(
+            self.settings_path, self.settings
+        ):
+            # 寫入失敗時不宣稱已關閉：下次啟動仍會依舊設定（獨立核對 P15 低-3）
+            self._message("檢查更新", "無法儲存設定，下次啟動時這項設定可能不會保留。")
+            return
         self._status("已開啟啟動時自動檢查更新" if checked else "已關閉自動檢查更新，不再自動連網")
 
     def check_updates_auto(self) -> None:
@@ -1269,10 +1274,13 @@ class MainWindow(QMainWindow):
             self._status("檢查更新中…")
         else:
             self._update_manual = True  # 自動檢查進行中：改為顯示結果
+            self._status("檢查更新中…")
 
     def _update_checked(self, result: object) -> None:
         self.update_checker.running = False
         manual, self._update_manual = self._update_manual, False
+        if not manual and not self.settings.auto_update_check:
+            return  # 自動檢查途中使用者關閉了開關：不顯示（獨立核對 P15 低-4）
         if isinstance(result, update.UpdateError):
             if manual:
                 self._status("無法檢查更新")
@@ -1283,6 +1291,16 @@ class MainWindow(QMainWindow):
             if manual:
                 self._status("已是最新版本")
                 self._message("檢查更新", f"目前已是最新版本（v{__version__}）。")
+            return
+        if not manual and QApplication.activeModalWidget() is not None:
+            # 例如啟動時的復原草稿詢問還開著：等它關閉再顯示，避免疊在上面被 Enter 誤按（低-4）
+            QTimer.singleShot(UPDATE_RETRY_MS, lambda: self._show_update(result))
+            return
+        self._show_update(result)
+
+    def _show_update(self, result: update.Release) -> None:
+        if QApplication.activeModalWidget() is not None:
+            QTimer.singleShot(UPDATE_RETRY_MS, lambda: self._show_update(result))
             return
         dialog = UpdateDialog(result, parent=self)
         self._exec_dialog(dialog)

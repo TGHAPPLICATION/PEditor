@@ -52,6 +52,45 @@ def test_parse_release_cleans_and_validates():
     assert len(long.notes) < update.MAX_NOTES + 40 and long.notes.endswith("下載頁查看）")
 
 
+def test_release_url_must_be_this_accounts_release_page():  # P15 核對 低-1
+    ok = "https://github.com/TGHAPPLICATION/LUMICAT/releases/tag/v0.2.0"
+    assert update.parse_release({**GOOD, "html_url": ok}).url == ok
+    renamed = "https://github.com/TGHAPPLICATION/PEditor/releases/tag/0.2.0"
+    assert update.parse_release({**GOOD, "html_url": renamed}).url == renamed
+    base = "https://github.com/TGHAPPLICATION"
+    for bad in (f"{base}/../attacker/repo/releases/tag/v0.2.0",
+                f"{base}/%2e%2e/attacker/releases/tag/v0.2.0",
+                f"{base}/LUMICAT/releases/tag/v0.2.0/../../../../evil",
+                f"{base}/LUMICAT/releases/tag/v0.2.0?x=1",
+                f"{base}/LUMICAT/releases/tag/v0.2.0#x",
+                f"{base}/LUMICAT\\releases/tag/v0.2.0",
+                f"{base}/LUMICAT/releases/tag/v0.2.0\x00",
+                f"{base}/LUMICAT/releases/tag/v0.2.0 ",
+                f"{base}/LUMICAT/releases/download/v0.2.0/LUMICAT.exe",
+                f"{base}/LUMICAT/issues/1",
+                f"{base}.evil.com/LUMICAT/releases/tag/v0.2.0",
+                "https://github.com:443/TGHAPPLICATION/LUMICAT/releases/tag/v0.2.0",
+                "https://user@github.com/TGHAPPLICATION/LUMICAT/releases/tag/v0.2.0",
+                f"{base}/LUMICAT/releases/tag/v０.2.0"):  # fmt: skip
+        with pytest.raises(update.UpdateError, match="下載網址"):
+            update.parse_release({**GOOD, "html_url": bad})
+
+
+def test_slow_response_hits_total_deadline():  # P15 核對 低-2：每次讀取都在逾時內，但總時間過長
+    now = [0.0]
+
+    class Slow(FakeResponse):
+        def read(self, size=-1):
+            now[0] += 4.0  # 每段 4 秒（小於單次逾時 5 秒）
+            return super().read(1)
+
+    def opener(request):
+        return Slow(json.dumps(GOOD).encode())
+
+    with pytest.raises(update.UpdateError, match="逾時"):
+        update.fetch_latest(opener, clock=lambda: now[0])
+
+
 def test_is_newer_and_skip():
     release = update.parse_release(GOOD)
     assert update.is_newer(release, current="0.0.1")
@@ -101,8 +140,10 @@ def test_settings_roundtrip_and_defaults(tmp_path):
     assert user_settings.load(path) == user_settings.Settings(True, None)
     assert user_settings.save(path, user_settings.Settings(False, "v0.2.0"))
     assert user_settings.load(path) == user_settings.Settings(False, "v0.2.0")
-    path.write_text("{broken", encoding="utf-8")
-    assert user_settings.load(path).auto_update_check is True
+    path.write_text("{broken", encoding="utf-8")  # 檔案在卻毀損：不自動連網（P15 核對 低-3）
+    assert user_settings.load(path).auto_update_check is False
+    path.write_text("[1, 2]", encoding="utf-8")
+    assert user_settings.load(path).auto_update_check is False
     path.write_text(json.dumps({"auto_update_check": "no", "skipped_version": 5}), encoding="utf-8")
     assert user_settings.load(path) == user_settings.Settings()
     assert not list(path.parent.glob("*.tmp"))

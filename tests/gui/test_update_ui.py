@@ -113,3 +113,33 @@ def test_dialog_download_opens_release_page_only(qtbot):
     assert dialog.notes.toPlainText() == "新功能" and dialog.notes.isReadOnly()
     dialog.download_button.click()
     assert opened == [QUrl(NEW.url)] and dialog.choice == "download"
+
+
+def test_toggle_reports_save_failure(qtbot, make_window, tmp_path, monkeypatch):  # P15 核對 低-3
+    window, _, _, messages = prepared(qtbot, make_window, tmp_path, NEW)
+    monkeypatch.setattr(user_settings, "save", lambda path, settings: False)
+    window.toggle_auto_update(False)
+    assert messages and "無法儲存設定" in messages[0]
+    assert "不再自動連網" not in window.statusBar().currentMessage()
+
+
+def test_auto_result_ignored_after_user_turns_it_off(qtbot, make_window, tmp_path):  # 低-4
+    window, _, shown, _ = prepared(qtbot, make_window, tmp_path, NEW)
+    window.settings.auto_update_check = False  # 檢查途中關閉
+    window._update_checked(NEW)
+    assert shown == []
+
+
+def test_auto_dialog_waits_for_open_modal_dialog(qtbot, make_window, tmp_path, monkeypatch):
+    """啟動時復原草稿的詢問還開著：新版通知延後，不疊在上面（P15 核對 低-4）。"""
+    from lumicat.ui import app as app_module
+
+    window, _, shown, _ = prepared(qtbot, make_window, tmp_path, NEW)
+    monkeypatch.setattr(app_module, "UPDATE_RETRY_MS", 10)
+    modal = [object()]
+    monkeypatch.setattr(app_module.QApplication, "activeModalWidget", lambda: modal[0])
+    window._update_checked(NEW)
+    qtbot.wait(50)
+    assert shown == []
+    modal[0] = None
+    qtbot.waitUntil(lambda: len(shown) == 1, timeout=2000)

@@ -146,8 +146,12 @@ jobs:
       - name: Tag matches version
         shell: bash
         run: |
+          # 只發正式版標籤 vX.Y.Z（預先發布版的標籤用戶端不認得）；pyproject 與 __version__ 都要一致
+          [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || { echo "not a release tag: ${GITHUB_REF_NAME}"; exit 1; }
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml | head -1)
-          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
+          code=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/lumicat/__init__.py | head -1)
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != pyproject v${version}"; exit 1; }
+          test "${code}" = "${version}" || { echo "__version__ ${code} != pyproject ${version}"; exit 1; }
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0（與 upload-artifact v7 同代）
         with:
           path: dist

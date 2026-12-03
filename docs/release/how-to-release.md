@@ -10,7 +10,7 @@
    git push origin v0.1.0
    ```
 4. CI 會建置兩平台安裝檔、跑自我檢查，最後的 `publish release` job 建立 GitHub Release，上傳 `LUMICAT-*-setup.exe`、`LUMICAT-*.dmg` 與 `SHA256SUMS.txt`，
-   更新說明由 GitHub 依合併的 PR 自動產生（發布後可在 GitHub 網頁編輯）。標籤與版本號不一致時 publish 會失敗。
+   更新說明由 GitHub 依合併的 PR 自動產生（發布後可在 GitHub 網頁編輯）。標籤不是 `vX.Y.Z`、或與 `pyproject.toml`、`__version__` 任一處不一致時，publish 會失敗（`tests/unit/test_version_consistency.py` 也會在 PR 階段擋下兩處不一致）。
 5. 已安裝的 LUMICAT 下次啟動（有網路且未關閉自動檢查）就會提示新版。
 
 注意：

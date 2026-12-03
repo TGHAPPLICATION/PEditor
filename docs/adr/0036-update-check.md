@@ -9,7 +9,7 @@
 ## 決策
 
 1. **只查版本**：`GET https://api.github.com/repositories/1415124000/releases/latest`（以 repo 編號定址，repo 改名不影響）。
-   只送 User-Agent「LUMICAT/版本」；不送文件、檔名或使用者資料。不跟隨轉址、逾時 5 秒、回應 ≤512 KB。系統代理伺服器設定照用。
+   只送 User-Agent「LUMICAT/版本」；不送文件、檔名或使用者資料。不跟隨轉址、單次讀取逾時 5 秒且整個查詢最多 15 秒、回應 ≤512 KB。系統代理伺服器設定照用。
    未登入查詢每個對外 IP 每小時 60 次；機關共用出口 IP 用完時 GitHub 回 403／429，手動檢查顯示「GitHub 暫時限制查詢次數，請稍後再試」，自動檢查安靜略過（CI 首跑 macOS 即遇到）。
 2. **HTTPS 驗證**：以作業系統憑證庫驗證（新增相依 truststore 0.10.4，MIT）；macOS 的獨立 Python 沒有內建 CA，機關代理的根憑證也只在系統庫。
 3. **回應處理**：只接受正式版（非 draft、非 prerelease）、`vX.Y.Z` 版本號、發布頁網址以 `https://github.com/TGHAPPLICATION/` 開頭；
@@ -27,3 +27,11 @@
 - 公務網路若擋 GitHub，自動檢查安靜失敗；手動檢查顯示「無法連線」。
 - 目前沒有任何正式版，檢查會得到「目前沒有可下載的正式版」（手動）或不提示（自動），直到第一次發布。
 - 測試：`tests/unit/test_update.py`、`tests/gui/test_update_ui.py`、`tests/security/test_offline_guard.py`、`tests/integration/test_update_live.py`（CI 設 `LUMICAT_LIVE_UPDATE=1` 實際連 GitHub）。
+
+## 獨立核對後的補強（2026-12-03）
+
+- 發布頁網址改為逐段核對：只接受 `https://github.com/TGHAPPLICATION/<repo>/releases/tag/<版本>`（repo 名稱不鎖，改名後仍有效）。
+- 加整體時間上限（15 秒），伺服器慢慢送資料也不會讓檢查卡住。
+- 設定檔存在但毀損或讀不到時，該次啟動不自動連網；關閉開關但設定寫不進去時，提示使用者而不宣稱已關閉。
+- 自動檢查的新版通知不疊在其他對話框上（延後顯示）；檢查途中使用者關閉開關則不顯示。
+- 發布只接受 `vX.Y.Z` 標籤，且 `pyproject.toml` 與 `__version__` 必須與標籤一致。
