@@ -21,6 +21,9 @@ dependencies = [
     "winrt-Windows.Media.Ocr>=2; sys_platform == 'win32'",
     "winrt-Windows.Storage.Streams>=2; sys_platform == 'win32'",
     "pyobjc-framework-Vision>=10; sys_platform == 'darwin'",
+    # 檢查更新（ADR-0036）：以作業系統的憑證庫驗證 HTTPS
+    # （macOS 的獨立 Python 沒有內建 CA；機關代理的根憑證也在系統庫）
+    "truststore>=0.9",
 ]
 
 [project.scripts]

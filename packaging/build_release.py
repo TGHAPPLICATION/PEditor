@@ -34,7 +34,7 @@ FONT_LICENSE = "LICENSE-NotoSansCJK.txt"
 DOCS = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 # 隨安裝包散布的套件（uv export --no-dev）與 PyInstaller（bootloader 編入執行檔）
 LICENSED = ["pymupdf", "pikepdf", "pyside6-essentials", "shiboken6", "pillow", "lxml", "packaging",
-            "fonttools", "pyinstaller"]  # fmt: skip
+            "fonttools", "pyinstaller", "truststore"]  # fmt: skip  # truststore：ADR-0036
 # 作業系統內建 OCR 的橋接套件（ADR-0035，MIT）。PyWinRT 與 pyobjc-core／Vision／CoreML 的 wheel
 # 沒附授權檔，授權全文放在 packaging/licenses/pywinrt、pyobjc（見該處 README）
 if sys.platform == "win32":

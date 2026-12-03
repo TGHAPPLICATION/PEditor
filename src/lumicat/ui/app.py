@@ -55,7 +55,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from lumicat import __version__
+from lumicat import __version__, update
+from lumicat.core import settings as user_settings
 from lumicat.core.geometry import PageGeometry, bbox_of
 from lumicat.core.limits import MAX_RENDER_DPI
 from lumicat.core.service import DocumentService, ServiceError
@@ -65,6 +66,7 @@ from lumicat.ui.messages import NOTICES, reason_text, reasons_text
 from lumicat.ui.page_tools import PageToolsDialog, Request, Source, probe_error_text
 from lumicat.ui.screen import FittedDialog, fit_size, keep_inside
 from lumicat.ui.text_extract import TextExtractDialog
+from lumicat.ui.update_ui import UpdateChecker, UpdateDialog
 
 SMOKE_MARKER = "LUMICAT_SMOKE_OK"
 PAGE_DPI = 100
@@ -439,6 +441,12 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"LUMICAT {__version__}{_build_suffix()}")
         fit_size(self, 1280, 860)  # 小螢幕或高 DPI（例如 150%）時縮小，不超出畫面
         self._placed = False
+        # 檢查更新（ADR-0036）：設定檔路徑由 run() 指定；測試可替換 fetch 與對話框
+        self.settings_path: Path | None = None
+        self.settings = user_settings.Settings()
+        self.update_checker = UpdateChecker(lambda: update.fetch_latest(), self)
+        self.update_checker.finished.connect(self._update_checked)
+        self._update_manual = False
         self.service = service
         self.jobs = JobRunner()
         self._ask_open = ask_open or self._dialog_open
@@ -538,6 +546,8 @@ class MainWindow(QMainWindow):
             ("find", "尋找…", QKeySequence.StandardKey.Find, self.show_find),
             ("cancel", "取消", QKeySequence(Qt.Key.Key_Escape), self.cancel),
             ("about", "關於 LUMICAT", QKeySequence(), self.show_about),
+            ("check_update", "檢查更新…", QKeySequence(), self.check_updates),
+            ("auto_update", "啟動時自動檢查更新", QKeySequence(), self.toggle_auto_update),
             ("page_tools", "頁面管理…", QKeySequence(), self.page_tools),
             ("text_extract", "文字擷取…", QKeySequence(), self.text_extract),
         ):
@@ -551,6 +561,9 @@ class MainWindow(QMainWindow):
             keys = "、".join(s.toString(QKeySequence.SequenceFormat.NativeText)
                             for s in action.shortcuts() if not s.isEmpty())  # fmt: skip
             action.setToolTip(f"{text}（{keys}）" if keys else text)  # 工具列提示顯示快捷鍵（U12）
+            if name == "auto_update":  # 勾選項（ADR-0036）
+                action.setCheckable(True)
+                action.setChecked(self.settings.auto_update_check)
             action.triggered.connect(slot)
             action.setIcon(theme.icon(name))
             self.actions[name] = action
@@ -579,7 +592,7 @@ class MainWindow(QMainWindow):
             ("編輯", ["undo", "redo", None, "find", "manual_cell", "cancel"]),
             ("檢視", ["zoom_in", "zoom_out", "zoom_reset", "fit_width"]),
             ("工具", ["page_tools", "text_extract"]),
-            ("說明", ["about"]),
+            ("說明", ["check_update", "auto_update", None, "about"]),
         )
         for title, names in menus:
             menu = self.menuBar().addMenu(title)
@@ -1229,6 +1242,55 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, "選擇新圖片", "", "圖片 (*.png *.jpg *.jpeg)")
         return path or None
 
+    # --- 檢查更新（ADR-0036） ----------------------------------------------
+    def apply_settings(self, path: Path, settings: user_settings.Settings) -> None:
+        self.settings_path, self.settings = path, settings
+        self.actions["auto_update"].setChecked(settings.auto_update_check)
+
+    def toggle_auto_update(self, checked: bool) -> None:
+        self.settings.auto_update_check = bool(checked)
+        if self.settings_path is not None:
+            user_settings.save(self.settings_path, self.settings)
+        self._status("已開啟啟動時自動檢查更新" if checked else "已關閉自動檢查更新，不再自動連網")
+
+    def check_updates_auto(self) -> None:
+        """啟動後自動檢查：失敗、沒有新版或已略過都不打擾。"""
+        if self.settings.auto_update_check and self.update_checker.start():
+            self._update_manual = False
+
+    def check_updates(self) -> None:
+        """「說明 → 檢查更新…」：一律顯示結果（含已是最新與無法連線）。"""
+        if self.update_checker.start():
+            self._update_manual = True
+            self._status("檢查更新中…")
+        else:
+            self._update_manual = True  # 自動檢查進行中：改為顯示結果
+
+    def _update_checked(self, result: object) -> None:
+        self.update_checker.running = False
+        manual, self._update_manual = self._update_manual, False
+        if isinstance(result, update.UpdateError):
+            if manual:
+                self._status("無法檢查更新")
+                self._message("檢查更新", f"無法檢查更新：{result}")
+            return
+        skipped = None if manual else self.settings.skipped_version  # 手動檢查時仍顯示略過的版本
+        if not update.is_newer(result, skipped=skipped):
+            if manual:
+                self._status("已是最新版本")
+                self._message("檢查更新", f"目前已是最新版本（v{__version__}）。")
+            return
+        dialog = UpdateDialog(result, parent=self)
+        self._exec_dialog(dialog)
+        if dialog.choice == "skip":
+            self.settings.skipped_version = result.tag
+            if self.settings_path is not None:
+                user_settings.save(self.settings_path, self.settings)
+        self._status(f"有新版本 {result.tag}")
+
+    def _message(self, title: str, text: str) -> None:
+        QMessageBox.information(self, title, text)
+
     def show_about(self) -> None:
         commit = _build_suffix().strip("（）")
         QMessageBox.about(self, "關於 LUMICAT", about_text(commit))
@@ -1343,6 +1405,11 @@ def run(*, smoke: bool = False, versions: dict[str, str] | None = None,
         return code
     with DocumentService(drafts=prepare_storage()) as service:
         window = MainWindow(service)
+        from lumicat.core.drafts import default_dir
+
+        settings_path = default_dir().parent / "settings.json"
+        window.apply_settings(settings_path, user_settings.load(settings_path))
         window.show()
         QTimer.singleShot(0, lambda: startup(window, path))
+        QTimer.singleShot(3000, window.check_updates_auto)  # 啟動 3 秒後在背景檢查（ADR-0036）
         return app.exec()

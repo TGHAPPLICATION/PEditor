@@ -173,6 +173,10 @@ fixture 欄引用 `tests/fixtures/manifest.csv` 的 fixture_id；hash 見 manife
 | P14-04 | ADR-0035 §6 | 合成掃描頁字元正確率量測（CI 摘要）；T05 ≥80% | `tests/integration/test_ocr_page.py::test_recognizes_scanned_traditional_chinese`、`scripts/ocr_benchmark.py` | T01～T05、F02 | CI PASS（run 46615272058） |
 | P14-05 | ADR-0035 §6 | 打包：PyWinRT／PyObjC 帶入；發布自我檢查 `ocr-probe` | CI release | T01 | CI PASS（run 46615272058） |
 | P14-06 | 實機回報（2026-12-01） | Windows 深色模式下選單與工具列文字消失（白字白底）→ 固定淺色主題：色彩配置設為淺色、明確的淺色調色盤、QSS 指定前景色 | `tests/gui/test_dark_mode.py`（移除修正時失敗） | — | PASS（本機 Linux offscreen，模擬深色調色盤）；Windows 實機 P14d PASS（2026-12-01，工程師本機） |
+| P15-01 | ADR-0036 §1～§3 | 檢查更新模組：固定網址、HTTPS 以系統憑證庫驗證、不跟隨轉址、逾時與大小上限、只接受本專案發布頁、說明純文字化、版本比較、略過版本 | `tests/unit/test_update.py`、`tests/integration/test_update_live.py`（CI 實際連 GitHub） | — | PASS（本機 Linux，假回應）；CI 待驗 |
+| P15-02 | ADR-0036 §4 | 網路模組只允許在 `lumicat/update.py`，其內容只有固定網址、不匯入 PDF 處理與介面 | `tests/security/test_offline_guard.py` | — | PASS（本機 Linux） |
+| P15-03 | ADR-0036 §5～§6 | 介面：啟動 3 秒後背景檢查（可關閉、設定保存）；有新版顯示說明與「前往下載／略過此版本／稍後再說」；手動檢查顯示最新或無法連線；自動檢查失敗安靜略過 | `tests/gui/test_update_ui.py` | — | PASS（本機 Linux offscreen）；Windows 實機待驗 |
+| P15-04 | ADR-0036 §7 | 正式版發布：推送 vX.Y.Z 標籤時，CI 建置並發布兩平台安裝檔與 SHA256SUMS 到 GitHub Releases；標籤須與版本一致 | `.github/workflows/ci.yml` 的 publish job | — | 待第一次發布驗證 |
 | G8-05 | P8 | 標明 macOS 最低支援版本 | ADR-0025 §3（15.0、Apple Silicon） | — | 完成 |
 
 ## 共通（§8）

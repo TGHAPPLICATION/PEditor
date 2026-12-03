@@ -67,4 +67,9 @@ macOS：`~/Library/Application Support/LUMICAT`）。若曾在另存途中強制
 
 ## 離線
 
-LUMICAT 不連網：不自動更新、不下載字型或外部內容、不送 telemetry（spec P7、ADR-0024）。所有字型與相依都在安裝包內。
+LUMICAT 編輯 PDF 時完全不連網：不下載字型或外部內容、不送 telemetry（spec P7、ADR-0024）。所有字型與相依都在安裝包內。
+
+**唯一例外：檢查更新**（ADR-0036）。啟動 3 秒後，若有網路就向 GitHub（`api.github.com`）查詢最新正式版的版本號；**只送出 User-Agent「LUMICAT/版本」，不送任何文件、檔名或使用者資料**。連不上就安靜略過。有新版時顯示更新說明，按「前往下載」用瀏覽器開啟 GitHub 發布頁，程式本身不下載、不執行安裝檔。
+
+- 關閉：「說明 → 啟動時自動檢查更新」取消勾選，之後完全不連網；需要時再用「說明 → 檢查更新…」手動檢查。
+- 設定存在使用者資料夾的 `LUMICAT\settings.json`。
