@@ -10,6 +10,7 @@
 
 1. **只查版本**：`GET https://api.github.com/repositories/1415124000/releases/latest`（以 repo 編號定址，repo 改名不影響）。
    只送 User-Agent「LUMICAT/版本」；不送文件、檔名或使用者資料。不跟隨轉址、逾時 5 秒、回應 ≤512 KB。系統代理伺服器設定照用。
+   未登入查詢每個對外 IP 每小時 60 次；機關共用出口 IP 用完時 GitHub 回 403／429，手動檢查顯示「GitHub 暫時限制查詢次數，請稍後再試」，自動檢查安靜略過（CI 首跑 macOS 即遇到）。
 2. **HTTPS 驗證**：以作業系統憑證庫驗證（新增相依 truststore 0.10.4，MIT）；macOS 的獨立 Python 沒有內建 CA，機關代理的根憑證也只在系統庫。
 3. **回應處理**：只接受正式版（非 draft、非 prerelease）、`vX.Y.Z` 版本號、發布頁網址以 `https://github.com/TGHAPPLICATION/` 開頭；
    更新說明以純文字顯示、移除控制字元、截斷至 4,000 字。

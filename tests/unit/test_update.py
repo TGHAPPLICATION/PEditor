@@ -82,6 +82,14 @@ def test_fetch_latest_with_fake_responses():
     with pytest.raises(update.UpdateError, match="沒有可下載"):
         update.fetch_latest(missing)
 
+    for code in (403, 429):  # P15-01：未登入查詢次數用完
+
+        def limited(request, code=code):
+            raise urllib.error.HTTPError(request.full_url, code, "Limited", {}, None)
+
+        with pytest.raises(update.UpdateError, match="限制查詢次數"):
+            update.fetch_latest(limited)
+
 
 def test_redirects_are_not_followed():
     handler = update._NoRedirect()

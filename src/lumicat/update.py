@@ -30,6 +30,11 @@ _VERSION = re.compile(r"v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
+# GitHub 未登入查詢每個對外 IP 每小時 60 次；機關共用出口 IP 可能用完，回 403 或 429
+RATE_LIMITED = "GitHub 暫時限制查詢次數，請稍後再試"
+_HTTP_MESSAGES = {404: "目前沒有可下載的正式版", 403: RATE_LIMITED, 429: RATE_LIMITED}
+
+
 class UpdateError(Exception):
     """檢查失敗；訊息可直接顯示（不含網址以外的細節）。"""
 
@@ -104,8 +109,7 @@ def fetch_latest(opener=_open) -> Release:
     except UpdateError:
         raise
     except urllib.error.HTTPError as exc:
-        message = "目前沒有可下載的正式版" if exc.code == 404 else "無法取得更新資訊"
-        raise UpdateError(message) from None
+        raise UpdateError(_HTTP_MESSAGES.get(exc.code, "無法取得更新資訊")) from None
     except (urllib.error.URLError, OSError, ValueError):
         raise UpdateError("無法連線到 GitHub，請確認網路或稍後再試") from None
     if len(data) > MAX_BYTES:
