@@ -254,11 +254,15 @@ COPYRIGHT = "Copyright (C) 2026 Mipaliw"
 SOURCE_URL = "https://github.com/TGHAPPLICATION/LUMICAT"
 
 
+ABOUT_DESCRIPTION = "簡易的 PDF 編輯工具：在電腦上直接修改 PDF 文字，文件不會上傳。"
+
+
 def about_text(commit: str = "") -> str:
     """AGPL-3.0 §5(d) 的適當法律聲明（P8 授權核對 F2、F3）；純文字、不開啟網路連結（離線產品）。"""
     source = f"{SOURCE_URL}/tree/{commit}" if commit else SOURCE_URL
     return "\n".join([
         f"LUMICAT {__version__}" + (f"（建置 {commit}）" if commit else ""),
+        ABOUT_DESCRIPTION,
         COPYRIGHT,
         "",
         "本程式為自由軟體，依 GNU Affero 通用公共授權條款第 3 版（AGPL-3.0-only）散布；",

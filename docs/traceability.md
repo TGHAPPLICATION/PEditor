@@ -177,6 +177,7 @@ fixture 欄引用 `tests/fixtures/manifest.csv` 的 fixture_id；hash 見 manife
 | P15-02 | ADR-0036 §4 | 網路模組只允許在 `lumicat/update.py`，其內容只有固定網址、不匯入 PDF 處理與介面 | `tests/security/test_offline_guard.py` | — | PASS（本機 Linux） |
 | P15-03 | ADR-0036 §5～§6 | 介面：啟動 3 秒後背景檢查（可關閉、設定保存）；有新版顯示說明與「前往下載／略過此版本／稍後再說」；手動檢查顯示最新或無法連線；自動檢查失敗安靜略過 | `tests/gui/test_update_ui.py` | — | PASS（本機 Linux offscreen）；Windows 實機待驗 |
 | P15-04 | ADR-0036 §7 | 正式版發布：推送 vX.Y.Z 標籤時，CI 建置並發布兩平台安裝檔與 SHA256SUMS 到 GitHub Releases；標籤須與版本一致 | `.github/workflows/ci.yml` 的 publish job | — | 待第一次發布驗證 |
+| P15-05 | 工程師 2026-12-03 | 「關於 LUMICAT」在版本下一行說明用途：簡易的 PDF 編輯工具 | `src/lumicat/ui/app.py` `ABOUT_DESCRIPTION` | `tests/gui/test_about.py::test_about_text_has_legal_notices` | 自動化通過；Windows 實機待驗 |
 | G8-05 | P8 | 標明 macOS 最低支援版本 | ADR-0025 §3（15.0、Apple Silicon） | — | 完成 |
 
 ## 共通（§8）
