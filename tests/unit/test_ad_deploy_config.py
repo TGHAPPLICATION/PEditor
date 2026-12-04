@@ -138,7 +138,7 @@ def test_deploy_script_contract():  # P16-04
     assert "'/ALLUSERS'" in text and "'/VERYSILENT'" in text and "'/SUPPRESSMSGBOXES'" in text
     install = text.split("function Invoke-Install", 1)[1]
     # 先複製到本機、核對本機副本的雜湊，再執行同一個本機副本
-    copy, check, run = (install.index(s) for s in ("Copy-Item", "Get-FileHash -LiteralPath $local",
+    copy, check, run = (install.index(s) for s in ("Copy-Item", "Get-Sha256 $local",
                                                   "Start-Process -FilePath $local"))  # fmt: skip
     assert copy < check < run
     assert "$current -ge $target" in install  # 同版或較新就不動（不降版）

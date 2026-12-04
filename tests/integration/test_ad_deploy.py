@@ -27,7 +27,9 @@ pytestmark = pytest.mark.skipif(
 def _deploy(*args: str, data: Path) -> subprocess.CompletedProcess:
     command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                "-File", str(DEPLOY), "-DataDir", str(data), *args]  # fmt: skip
-    return subprocess.run(command, capture_output=True, text=True, timeout=600)
+    # GPO 開機指令碼沒有 PowerShell 7 的 PSModulePath；CI 步驟由 pwsh 啟動會繼承，先移除
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    return subprocess.run(command, capture_output=True, text=True, timeout=600, env=env)
 
 
 def _hklm(key: str, name: str):

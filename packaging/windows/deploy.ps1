@@ -52,6 +52,16 @@ function Get-Installed {
     } finally { $key.Close() }
 }
 
+function Get-Sha256([string]$Path) {
+    # .NET directly, not Get-FileHash: that cmdlet is auto-loaded from a module and fails when
+    # PSModulePath points at PowerShell 7 modules (seen on CI); fewer moving parts at startup
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant()
+    } finally { $stream.Dispose(); $sha.Dispose() }
+}
+
 function ConvertTo-Version([string]$Text) {
     $v = $null
     if ([version]::TryParse($Text, [ref]$v)) { return $v }
@@ -105,7 +115,7 @@ function Invoke-Install {
     Get-ChildItem -LiteralPath $staging -File -ErrorAction SilentlyContinue | Remove-Item -Force
     $local = Join-Path $staging $best.Name
     Copy-Item -LiteralPath $best.FullName -Destination $local -Force
-    $actual = (Get-FileHash -LiteralPath $local -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actual = Get-Sha256 $local
     if ($actual -ne $expected) {
         Remove-Item -LiteralPath $local -Force
         Write-Log ('install: checksum mismatch for {0}' -f $best.Name); return 4
@@ -132,7 +142,11 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 try {
     if ($Uninstall) { $code = Invoke-Uninstall } else { $code = Invoke-Install }
 } catch {
-    Write-Log ('deploy: unexpected error: {0}' -f $_.Exception.GetType().Name)
+    $detail = $_.Exception.GetType().Name
+    if ($_.Exception -is [System.Management.Automation.CommandNotFoundException]) {
+        $detail += ' ' + $_.CategoryInfo.TargetName  # a command name, never a document path
+    }
+    Write-Log ('deploy: unexpected error: {0}' -f $detail)
     $code = 5
 }
 exit $code
