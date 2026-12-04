@@ -6,6 +6,7 @@ name: ci
 on:
   push:
     branches: [main, "claude/**", "p[0-9]*"]
+    tags: ["v*.*.*"]  # 正式版：建置後發布到 GitHub Releases（ADR-0036）
   pull_request:
   workflow_dispatch:
 
@@ -31,6 +32,7 @@ jobs:
     timeout-minutes: 30
     env:
       LUMICAT_REQUIRE_OCR: "1"
+      LUMICAT_LIVE_UPDATE: "1"  # 檢查更新實際連 GitHub API（ADR-0036）
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,3 +128,41 @@ jobs:
             build/release/release.json
           if-no-files-found: error
           retention-days: 30
+
+  # 正式版發布（ADR-0036）：推送 vX.Y.Z 標籤時，把兩平台的安裝檔與 SHA256SUMS 發布到 GitHub Releases。
+  # 程式的「檢查更新」只讀取「最新正式版」；標籤必須與 pyproject 的版本一致。
+  publish:
+    name: publish release
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag matches version
+        shell: bash
+        run: |
+          # 只發正式版標籤 vX.Y.Z（預先發布版的標籤用戶端不認得）；pyproject 與 __version__ 都要一致
+          [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || { echo "not a release tag: ${GITHUB_REF_NAME}"; exit 1; }
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml | head -1)
+          code=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/lumicat/__init__.py | head -1)
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != pyproject v${version}"; exit 1; }
+          test "${code}" = "${version}" || { echo "__version__ ${code} != pyproject ${version}"; exit 1; }
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0（與 upload-artifact v7 同代）
+        with:
+          path: dist
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p upload
+          cp dist/lumicat-Windows/*.exe upload/
+          cp dist/lumicat-macOS/*.dmg upload/
+          cat dist/lumicat-Windows/SHA256SUMS.txt dist/lumicat-macOS/SHA256SUMS.txt > upload/SHA256SUMS.txt
+          gh release create "${GITHUB_REF_NAME}" upload/* --repo "${GITHUB_REPOSITORY}" \
+            --title "LUMICAT ${GITHUB_REF_NAME}" --generate-notes --verify-tag

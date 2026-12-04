@@ -34,7 +34,7 @@ FONT_LICENSE = "LICENSE-NotoSansCJK.txt"
 DOCS = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 # 隨安裝包散布的套件（uv export --no-dev）與 PyInstaller（bootloader 編入執行檔）
 LICENSED = ["pymupdf", "pikepdf", "pyside6-essentials", "shiboken6", "pillow", "lxml", "packaging",
-            "fonttools", "pyinstaller"]  # fmt: skip
+            "fonttools", "pyinstaller", "truststore"]  # fmt: skip  # truststore：ADR-0036
 # 作業系統內建 OCR 的橋接套件（ADR-0035，MIT）。PyWinRT 與 pyobjc-core／Vision／CoreML 的 wheel
 # 沒附授權檔，授權全文放在 packaging/licenses/pywinrt、pyobjc（見該處 README）
 if sys.platform == "win32":
@@ -163,6 +163,11 @@ def build() -> Path:
     else:
         exe = DIST / "LUMICAT" / ("LUMICAT.exe" if os.name == "nt" else "LUMICAT")
         docs_dir = DIST / "LUMICAT"
+        # 安裝程式升級前清 _internal 與 licenses（P15-06）；PyInstaller 版面改變要一起改 .iss
+        if not (docs_dir / "_internal").is_dir():
+            raise SystemExit(
+                "PyInstaller 輸出缺少 _internal：請同步修改 lumicat.iss 的 InstallDelete"
+            )
     for name in DOCS:
         shutil.copy2(ROOT / name, docs_dir / name)
     collect_licenses(docs_dir / "licenses")
